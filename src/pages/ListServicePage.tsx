@@ -490,49 +490,99 @@ function ListServicePage() {
                 }`}>
                   Availability (9 AM - 5 PM, 1-hour slots)
                 </label>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 max-h-48 overflow-y-auto">
-                  {availabilityOptions.map((slot) => (
-                    <motion.button
-                      key={slot}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={() => handleArrayToggle('availability', slot)}
-                      className={`px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                        serviceData.availability?.includes(slot)
-                          ? 'bg-gradient-to-r from-green-500 to-teal-500 text-white'
-                          : theme === 'dark'
-                          ? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                      }`}
-                    >
-                      {slot}
-                    </motion.button>
-                  ))}
+                <div className="max-h-64 overflow-y-auto space-y-4">
+                  {(() => {
+                    const today = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+                    const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+                    const timeSlots = ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM', '5:00 PM'];
+                    
+                    return daysOfWeek.map((day) => {
+                      const isToday = day === today;
+                      const daySlots = timeSlots.map(time => `${day} ${time}`);
+                      
+                      return (
+                        <div key={day} className={`p-3 rounded-lg border-2 transition-all duration-200 ${
+                          isToday 
+                            ? 'border-purple-300 bg-purple-50 dark:border-purple-600 dark:bg-purple-900/20' 
+                            : theme === 'dark' 
+                            ? 'border-gray-600 bg-gray-700/30' 
+                            : 'border-gray-200 bg-gray-50'
+                        }`}>
+                          <div className="flex items-center justify-between mb-3">
+                            <h4 className={`font-semibold ${
+                              isToday 
+                                ? 'text-purple-600 dark:text-purple-400' 
+                                : theme === 'dark' 
+                                ? 'text-white' 
+                                : 'text-gray-800'
+                            }`}>
+                              {day} {isToday && '(Today)'}
+                            </h4>
+                            <div className="flex space-x-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  // Select all slots for this day
+                                  setServiceData(prev => ({
+                                    ...prev,
+                                    availability: [...new Set([...(prev.availability || []), ...daySlots])]
+                                  }));
+                                }}
+                                className="px-2 py-1 bg-green-500 text-white rounded text-xs hover:bg-green-600 transition-colors"
+                              >
+                                All
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  // Deselect all slots for this day
+                                  setServiceData(prev => ({
+                                    ...prev,
+                                    availability: (prev.availability || []).filter(slot => !slot.startsWith(day))
+                                  }));
+                                }}
+                                className="px-2 py-1 bg-red-500 text-white rounded text-xs hover:bg-red-600 transition-colors"
+                              >
+                                None
+                              </button>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2">
+                            {timeSlots.map((time) => {
+                              const fullSlot = `${day} ${time}`;
+                              const isSelected = serviceData.availability?.includes(fullSlot);
+                              return (
+                                <motion.button
+                                  key={time}
+                                  whileHover={{ scale: 1.02 }}
+                                  whileTap={{ scale: 0.98 }}
+                                  onClick={() => handleArrayToggle('availability', fullSlot)}
+                                  className={`px-2 py-1 rounded-lg text-xs font-medium transition-all duration-200 ${
+                                    isSelected
+                                      ? 'bg-gradient-to-r from-green-500 to-teal-500 text-white'
+                                      : theme === 'dark'
+                                      ? 'bg-gray-600 text-gray-300 hover:bg-gray-500'
+                                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                  }`}
+                                >
+                                  {time}
+                                </motion.button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
                 </div>
                 <div className="mt-3 flex space-x-2">
                   <button
                     type="button"
                     onClick={() => {
-                      // Select all Monday slots
-                      const mondaySlots = availabilityOptions.filter(slot => slot.startsWith('Monday'));
-                      setServiceData(prev => ({
-                        ...prev,
-                        availability: [...new Set([...(prev.availability || []), ...mondaySlots])]
-                      }));
-                    }}
-                    className="px-3 py-1 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm"
-                  >
-                    Select All Monday
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
                       // Select all weekday slots (Mon-Fri)
-                      const weekdaySlots = availabilityOptions.filter(slot => 
-                        slot.startsWith('Monday') || slot.startsWith('Tuesday') || 
-                        slot.startsWith('Wednesday') || slot.startsWith('Thursday') || 
-                        slot.startsWith('Friday')
-                      );
+                      const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+                      const timeSlots = ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM', '5:00 PM'];
+                      const weekdaySlots = weekdays.flatMap(day => timeSlots.map(time => `${day} ${time}`));
                       setServiceData(prev => ({
                         ...prev,
                         availability: [...new Set([...(prev.availability || []), ...weekdaySlots])]
@@ -541,6 +591,22 @@ function ListServicePage() {
                     className="px-3 py-1 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors text-sm"
                   >
                     Select All Weekdays
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      // Select all weekend slots (Sat-Sun)
+                      const weekends = ['Saturday', 'Sunday'];
+                      const timeSlots = ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM', '5:00 PM'];
+                      const weekendSlots = weekends.flatMap(day => timeSlots.map(time => `${day} ${time}`));
+                      setServiceData(prev => ({
+                        ...prev,
+                        availability: [...new Set([...(prev.availability || []), ...weekendSlots])]
+                      }));
+                    }}
+                    className="px-3 py-1 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm"
+                  >
+                    Select Weekends
                   </button>
                   <button
                     type="button"
